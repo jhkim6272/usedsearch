@@ -1,0 +1,13 @@
+{
+  "name": "중고 통합검색",
+  "short_name": "중고검색",
+  "description": "당근·번개장터·중고나라·후르츠패밀리 통합검색",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f6f4",
+  "theme_color": "#f6f6f4",
+  "lang": "ko",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

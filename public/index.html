@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#f6f6f4" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="중고검색" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="icon" href="/icon.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="/icon.svg" />
+<title>중고 통합검색 — 당근·번개장터·중고나라·후르츠</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+<style>
+  :root {
+    --bg: #f6f6f4; --card: #fff; --ink: #1d1d1f; --sub: #6b6b70; --line: #e5e5e2;
+    --daangn: #ff6f0f; --bunjang: #e5232c; --joongna: #0ec27f; --fruits: #7c4dff;
+    --selling: #1d1d1f; --reserved: #11a36a; --sold: #8a8a8e;
+    --safe-b: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; font-family: 'Pretendard Variable', Pretendard, -apple-system, sans-serif; background: var(--bg); color: var(--ink); overscroll-behavior-y: none; }
+  button { touch-action: manipulation; }
+
+  header { position: sticky; top: 0; z-index: 20; background: rgba(246,246,244,.94); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); transition: transform .22s ease; padding-top: env(safe-area-inset-top, 0px); }
+  header.hide { transform: translateY(-100%); }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 20px; padding-left: max(20px, env(safe-area-inset-left)); padding-right: max(20px, env(safe-area-inset-right)); }
+  .top { display: flex; align-items: center; gap: 16px; padding: 16px 0 12px; }
+  .logo { font-weight: 800; font-size: 18px; letter-spacing: -0.02em; white-space: nowrap; cursor: pointer; }
+  .logo small { display: block; font-weight: 500; font-size: 11px; color: var(--sub); letter-spacing: 0; }
+  form.search { flex: 1; min-width: 0; display: flex; gap: 8px; position: relative; }
+  form.search input { flex: 1; min-width: 0; height: 46px; border: 1.5px solid var(--ink); border-radius: 12px; padding: 0 16px; font: inherit; font-size: 16px; background: #fff; outline: none; -webkit-appearance: none; appearance: none; }
+  form.search input::-webkit-search-cancel-button { -webkit-appearance: none; }
+  .clear { position: absolute; right: 92px; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; border: 0; border-radius: 50%; background: #e9e9e6; color: #555; font-size: 16px; line-height: 1; cursor: pointer; display: none; }
+  .clear.on { display: block; }
+  form.search button[type=submit] { height: 46px; padding: 0 20px; border: 0; border-radius: 12px; background: var(--ink); color: #fff; font: inherit; font-weight: 700; cursor: pointer; flex-shrink: 0; }
+
+  .controls { display: flex; align-items: center; gap: 8px 14px; padding-bottom: 12px; font-size: 14px; flex-wrap: wrap; }
+  .group { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .label { color: var(--sub); font-size: 12px; margin-right: 2px; }
+  .chip { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 0 12px; height: 34px; font: inherit; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; color: var(--ink); white-space: nowrap; flex-shrink: 0; }
+  .chip[aria-pressed="false"] { color: #aaa; background: transparent; }
+  .chip[aria-pressed="false"] .dot { opacity: .3; }
+  .chip.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .chip .n { color: var(--sub); font-size: 12px; }
+  .chip.active .n { color: #ccc; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  select, .price input { height: 34px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font: inherit; font-size: 13px; padding: 0 8px; color: var(--ink); }
+  .price input { width: 96px; }
+  .toggle { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px; white-space: nowrap; }
+  .sep { width: 1px; height: 20px; background: var(--line); flex-shrink: 0; }
+  .m-only { display: none !important; }
+
+  main { padding: 18px 0 calc(60px + var(--safe-b)); }
+  .summary { font-size: 14px; color: var(--sub); margin: 0 0 14px; min-height: 20px; display: flex; flex-wrap: wrap; gap: 6px 14px; }
+  .summary b { color: var(--ink); }
+  .err { color: #c0392b; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 18px 14px; }
+  .card { display: block; text-decoration: none; color: inherit; background: var(--card); border-radius: 14px; overflow: hidden; border: 1px solid var(--line); transition: transform .12s, box-shadow .12s; }
+  @media (hover: hover) { .card:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(0,0,0,.07); } }
+  .card:active { transform: scale(.98); }
+  .thumb { position: relative; aspect-ratio: 1; background: #eee; overflow: hidden; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .src { position: absolute; top: 8px; left: 8px; color: #fff; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; z-index: 1; }
+  .badge { position: absolute; inset: auto 8px 8px auto; font-size: 12px; font-weight: 700; padding: 4px 9px; border-radius: 6px; background: #fff; }
+  .badge.reserved { background: var(--reserved); color: #fff; }
+  .card.sold .thumb::after { content: '판매완료'; position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0,0,0,.48); color: #fff; font-weight: 800; font-size: 18px; }
+  .card.sold .body { opacity: .55; }
+  .body { padding: 10px 12px 12px; }
+  .title { font-size: 14px; line-height: 1.4; height: 2.8em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; margin: 0 0 6px; }
+  .pr { font-weight: 800; font-size: 16px; }
+  .meta { color: var(--sub); font-size: 12px; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .empty { text-align: center; color: var(--sub); padding: 70px 0; font-size: 15px; line-height: 1.7; }
+  .recent { margin-top: 22px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .recent .chip { color: var(--ink); }
+  .recent .x { color: #aaa; margin-left: 2px; padding: 4px; margin-right: -6px; }
+  .recent-h { font-size: 13px; color: var(--sub); margin-top: 26px; }
+  .ac { position: absolute; left: 0; right: 76px; top: calc(100% + 6px); background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.12); overflow: hidden; z-index: 30; display: none; }
+  .ac.on { display: block; }
+  .ac-h { font-size: 12px; color: var(--sub); padding: 10px 14px 4px; }
+  .ac-i { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 14px; height: 46px; cursor: pointer; font-size: 15px; }
+  .ac-i small { color: var(--sub); font-size: 12px; }
+  .ac-i.sel, .ac-i:active { background: #f2f2ef; }
+  @media (hover: hover) { .ac-i:hover { background: #f2f2ef; } }
+  .notice { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; font-size: 14px; line-height: 1.55; margin-bottom: 10px; }
+  .notice b { color: var(--ink); }
+  .notice a { color: #2a62d8; text-decoration: none; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .notice .also { color: var(--sub); font-size: 13px; }
+  .related { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 0 12px; padding-bottom: 2px; }
+  .related::-webkit-scrollbar { display: none; }
+  .related .chip { color: var(--ink); }
+  .related .label { align-self: center; }
+  .more { display: block; margin: 26px auto 0; padding: 12px 28px; border-radius: 12px; border: 1px solid var(--ink); background: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+  .spinner { width: 28px; height: 28px; border: 3px solid var(--line); border-top-color: var(--ink); border-radius: 50%; animation: spin .8s linear infinite; margin: 80px auto; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .skel .thumb, .skel .line { background: linear-gradient(90deg, #ececea 0%, #f6f6f4 50%, #ececea 100%); background-size: 200% 100%; animation: sh 1.2s infinite; }
+  .skel .line { height: 12px; border-radius: 6px; margin: 6px 0; }
+  @keyframes sh { to { background-position: -200% 0; } }
+
+  .totop { position: fixed; right: 16px; bottom: calc(18px + var(--safe-b)); width: 46px; height: 46px; border-radius: 50%; border: 0; background: var(--ink); color: #fff; font-size: 20px; box-shadow: 0 6px 18px rgba(0,0,0,.18); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; transform: translateY(10px); z-index: 15; cursor: pointer; }
+  .totop.on { opacity: 1; pointer-events: auto; transform: none; }
+
+  /* 하단 시트 (모바일 필터) */
+  .dim { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 40; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .dim.on { opacity: 1; pointer-events: auto; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; background: #fff; border-radius: 18px 18px 0 0; padding: 10px 20px calc(18px + var(--safe-b)); transform: translateY(105%); transition: transform .25s ease; max-height: 85vh; overflow-y: auto; }
+  .sheet.on { transform: none; }
+  .grab { width: 40px; height: 4px; border-radius: 2px; background: #ddd; margin: 0 auto 14px; }
+  .sheet h3 { margin: 0 0 14px; font-size: 18px; }
+  .sheet .sec { margin-bottom: 20px; }
+  .sheet .sec-t { font-size: 13px; color: var(--sub); margin-bottom: 8px; }
+  .sheet .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .sheet .range { display: flex; align-items: center; gap: 8px; }
+  .sheet .range input { flex: 1; min-width: 0; height: 46px; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; font: inherit; font-size: 16px; }
+  .sheet .chip { height: 38px; font-size: 14px; }
+  .sheet .act { display: flex; gap: 8px; margin-top: 6px; }
+  .sheet .act button { flex: 1; height: 50px; border-radius: 12px; font: inherit; font-weight: 700; font-size: 16px; cursor: pointer; }
+  .btn-ghost { background: #fff; border: 1px solid var(--line); }
+  .btn-main { background: var(--ink); color: #fff; border: 0; }
+  .switch { display: flex; align-items: center; justify-content: space-between; font-size: 15px; height: 44px; }
+  .switch input { width: 22px; height: 22px; }
+
+  .bell { position: relative; width: 46px; height: 46px; flex-shrink: 0; border: 1px solid var(--line); border-radius: 12px; background: #fff; font-size: 19px; cursor: pointer; margin-left: 8px; }
+  .bell .cnt { position: absolute; top: -5px; right: -5px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px; background: #e5232c; color: #fff; font-size: 11px; font-weight: 700; line-height: 19px; display: none; }
+  .bell .cnt.on { display: block; }
+  .alert-cta { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--ink); background: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; margin-bottom: 12px; }
+  .alert-cta.done { border-color: var(--line); color: var(--sub); font-weight: 500; }
+  .al { border: 1px solid var(--line); border-radius: 12px; margin-bottom: 10px; overflow: hidden; }
+  .al-h { display: flex; align-items: center; gap: 10px; padding: 12px 14px; cursor: pointer; }
+  .al-h .q { font-weight: 700; font-size: 16px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .al-h .q small { display: block; font-weight: 400; font-size: 12px; color: var(--sub); margin-top: 2px; }
+  .al-h .new { background: #e5232c; color: #fff; border-radius: 10px; font-size: 12px; font-weight: 700; padding: 2px 8px; }
+  .al-h .del { border: 0; background: none; color: #aaa; font-size: 18px; width: 36px; height: 36px; cursor: pointer; }
+  .al-list { border-top: 1px solid var(--line); display: none; }
+  .al.open .al-list { display: block; }
+  .al-it { display: flex; gap: 10px; padding: 10px 14px; text-decoration: none; color: inherit; border-bottom: 1px solid #f0f0ee; align-items: center; }
+  .al-it:last-child { border-bottom: 0; }
+  .al-it img, .al-it .ph { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; background: #eee; flex-shrink: 0; }
+  .al-it .t { font-size: 14px; line-height: 1.35; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .al-it .m { font-size: 12px; color: var(--sub); margin-top: 2px; }
+  .al-it.unseen .t { font-weight: 700; }
+  .al-empty { padding: 12px 14px; font-size: 13px; color: var(--sub); }
+  .help { font-size: 13px; color: var(--sub); line-height: 1.6; margin: 6px 0 10px; }
+  .help a { color: #2a62d8; }
+  .inrow { display: flex; gap: 8px; }
+  .inrow input { flex: 1; min-width: 0; height: 44px; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; font: inherit; font-size: 16px; }
+  .inrow button, .sbtn { height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); background: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .sbtn.main { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .toast { position: fixed; left: 50%; bottom: calc(80px + var(--safe-b)); transform: translateX(-50%) translateY(20px); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 14px; opacity: 0; pointer-events: none; transition: .2s; z-index: 60; max-width: 90vw; }
+  .toast.on { opacity: 1; transform: translateX(-50%); }
+  @media (min-width: 641px) {
+    .sheet { left: 50%; right: auto; width: 540px; bottom: 0; transform: translate(-50%, 105%); }
+    .sheet.on { transform: translate(-50%, 0); }
+  }
+  @media (max-width: 640px) {
+    .bell { width: 44px; height: 44px; margin-left: 6px; }
+    .wrap { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
+    .top { padding: 10px 0 8px; gap: 0; }
+    .logo { display: none; }
+    form.search input { height: 44px; padding-right: 40px; }
+    form.search button[type=submit] { height: 44px; padding: 0 16px; }
+    .clear { right: 78px; }
+    .ac { right: 0; }
+    .related { margin: 0 -12px 10px; padding: 0 12px 2px; }
+    /* 필터 줄은 한 줄 가로 스크롤 */
+    .controls { flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding-bottom: 10px; margin: 0 -12px; padding-left: 12px; padding-right: 12px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .controls::-webkit-scrollbar { display: none; }
+    .label, .d-only { display: none !important; }
+    .m-only { display: inline-flex !important; }
+    .sep { height: 18px; margin: 0 2px; }
+    select { height: 34px; font-size: 16px; border-radius: 999px; padding: 0 10px; } /* 16px: iOS 확대 방지 */
+    main { padding-top: 12px; }
+    .grid { grid-template-columns: repeat(2, 1fr); gap: 12px 8px; }
+    .card { border-radius: 12px; }
+    .body { padding: 8px 10px 10px; }
+    .title { font-size: 13px; }
+    .pr { font-size: 15px; }
+    .meta { font-size: 11px; }
+    .src { font-size: 10px; padding: 2px 6px; top: 6px; left: 6px; }
+    .badge { font-size: 11px; padding: 3px 7px; }
+    .card.sold .thumb::after { font-size: 15px; }
+  }
+  @media (min-width: 900px) and (max-width: 1180px) { .grid { grid-template-columns: repeat(4, 1fr); } }
+</style>
+</head>
+<body>
+<header id="hdr">
+  <div class="wrap">
+    <div class="top">
+      <div class="logo" id="logo">중고 통합검색<small>당근 · 번개장터 · 중고나라 · 후르츠패밀리</small></div>
+      <form class="search" id="f" action="#">
+        <input id="q" type="search" placeholder="찾는 물건 (예: 아이폰 15 프로)" autocomplete="off" enterkeyhint="search" autocapitalize="off" spellcheck="false" />
+        <button type="button" class="clear" id="clear" aria-label="검색어 지우기">✕</button>
+        <button type="submit">검색</button>
+        <div class="ac" id="ac" role="listbox"></div>
+      </form>
+      <button type="button" class="bell" id="bell" aria-label="검색어 알림">🔔<span class="cnt" id="bellCnt"></span></button>
+    </div>
+    <div class="controls" id="controls">
+      <select id="sort" aria-label="정렬">
+        <option value="recent">최신순</option>
+        <option value="price_asc">낮은 가격순</option>
+        <option value="price_desc">높은 가격순</option>
+        <option value="relevance">정확도순</option>
+      </select>
+      <button type="button" class="chip m-only" id="filterBtn">필터</button>
+      <span class="sep"></span>
+      <div class="group" id="srcGroup"><span class="label">사이트</span></div>
+      <span class="sep"></span>
+      <div class="group" id="stGroup"><span class="label">상태</span></div>
+      <span class="sep d-only"></span>
+      <div class="group price d-only">
+        <span class="label">가격</span>
+        <input id="pmin" type="number" inputmode="numeric" min="0" placeholder="최소" /> ~
+        <input id="pmax" type="number" inputmode="numeric" min="0" placeholder="최대" />
+      </div>
+      <span class="sep d-only"></span>
+      <label class="toggle d-only"><input type="checkbox" id="sold" /> 판매완료도 불러오기</label>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="notice"></div>
+  <div class="related" id="related"></div>
+  <div id="alertCta"></div>
+  <div class="summary" id="summary"></div>
+  <div id="out"></div>
+  <div id="sentinel" style="height:1px"></div>
+</main>
+
+<button class="totop" id="totop" aria-label="맨 위로">↑</button>
+
+<div class="dim" id="dim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-label="필터">
+  <div class="grab"></div>
+  <h3>필터</h3>
+  <div class="sec">
+    <div class="sec-t">가격</div>
+    <div class="range">
+      <input id="smin" type="number" inputmode="numeric" placeholder="최소 (원)" /> ~
+      <input id="smax" type="number" inputmode="numeric" placeholder="최대 (원)" />
+    </div>
+    <div class="row" style="margin-top:10px" id="presets"></div>
+  </div>
+  <div class="sec">
+    <label class="switch">판매완료 매물도 불러오기 <input type="checkbox" id="ssold" /></label>
+    <div class="sec-t" style="margin:0">중고나라 · 후르츠패밀리만 해당 (당근·번개장터는 검색에서 판매완료를 안 보여줌)</div>
+  </div>
+  <div class="act">
+    <button type="button" class="btn-ghost" id="sReset">초기화</button>
+    <button type="button" class="btn-main" id="sApply">적용</button>
+  </div>
+</div>
+
+<div class="sheet" id="aSheet" role="dialog" aria-label="검색어 알림">
+  <div class="grab"></div>
+  <h3>검색어 알림</h3>
+  <div id="aList"></div>
+  <div class="inrow" style="margin:4px 0 22px">
+    <button type="button" class="sbtn" id="aCheck" style="flex:1">지금 새 매물 확인</button>
+  </div>
+  <div class="sec">
+    <div class="sec-t">📱 휴대폰으로 알림 받기 (ntfy 앱, 무료)</div>
+    <div class="help">① 휴대폰에 <a href="https://ntfy.sh" target="_blank" rel="noopener">ntfy</a> 앱 설치 (앱스토어/플레이스토어에서 "ntfy" 검색)<br/>
+      ② 아래 주제 이름 저장 → ③ 앱에서 <b>+</b> 누르고 같은 이름 입력해서 구독<br/>
+      주제 이름을 아는 사람은 누구나 알림을 볼 수 있으니 남이 못 맞힐 이름으로 쓰세요.</div>
+    <div class="inrow">
+      <input id="ntfyTopic" placeholder="주제 이름" autocapitalize="off" spellcheck="false" />
+      <button type="button" id="ntfySave">저장</button>
+      <button type="button" id="ntfyTest">테스트</button>
+    </div>
+  </div>
+  <div class="sec">
+    <div class="sec-t">💻 이 브라우저로 알림 받기</div>
+    <div class="help" id="permHelp"></div>
+  </div>
+  <div class="act"><button type="button" class="btn-main" id="aClose">닫기</button></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const SOURCES = {
+  daangn:  { name: '당근',     color: 'var(--daangn)' },
+  bunjang: { name: '번개장터', color: 'var(--bunjang)' },
+  joongna: { name: '중고나라', color: 'var(--joongna)' },
+  fruits:  { name: '후르츠',   color: 'var(--fruits)' },
+};
+const STATUS = {
+  selling:  { name: '판매중',   color: 'var(--selling)' },
+  reserved: { name: '예약중',   color: 'var(--reserved)' },
+  sold:     { name: '판매완료', color: 'var(--sold)' },
+};
+const PRESETS = [['~10만', 0, 100000], ['10~30만', 100000, 300000], ['30~50만', 300000, 500000], ['50~100만', 500000, 1000000], ['100만~', 1000000, '']];
+const PAGE = 40;
+
+const state = {
+  items: [], sourceStatus: {}, shown: PAGE, loading: false, query: '', exact: false, meta: null,
+  src: new Set(Object.keys(SOURCES)),
+  st: new Set(['selling', 'reserved', 'sold']),
+};
+const $ = (id) => document.getElementById(id);
+const isMobile = () => matchMedia('(max-width: 640px)').matches;
+
+/* ---------- 최근 검색어 (브라우저에만 저장) ---------- */
+const RKEY = 'usedsearch.recent';
+function getRecent() { try { return JSON.parse(localStorage.getItem(RKEY)) || []; } catch { return []; } }
+function setRecent(list) { try { localStorage.setItem(RKEY, JSON.stringify(list.slice(0, 10))); } catch {} }
+function addRecent(q) { setRecent([q, ...getRecent().filter((x) => x !== q)]); }
+
+/* ---------- 칩 ---------- */
+function chip(group, key, meta, set) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'chip'; b.dataset.key = key;
+  b.setAttribute('aria-pressed', 'true');
+  b.innerHTML = `<span class="dot" style="background:${meta.color}"></span>${meta.name}<span class="n"></span>`;
+  b.onclick = () => {
+    set.has(key) ? set.delete(key) : set.add(key);
+    b.setAttribute('aria-pressed', set.has(key));
+    state.shown = PAGE; render();
+  };
+  $(group).appendChild(b);
+}
+Object.entries(SOURCES).forEach(([k, m]) => chip('srcGroup', k, m, state.src));
+Object.entries(STATUS).forEach(([k, m]) => chip('stGroup', k, m, state.st));
+
+/* ---------- 포맷 ---------- */
+const won = (n) => n ? n.toLocaleString('ko-KR') + '원' : '가격 없음/나눔';
+const man = (n) => n >= 10000 ? (n / 10000).toLocaleString('ko-KR') + '만' : n.toLocaleString('ko-KR');
+function ago(iso) {
+  if (!iso) return '';
+  const s = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (isNaN(s)) return '';
+  if (s < 60) return '방금 전';
+  if (s < 3600) return Math.floor(s / 60) + '분 전';
+  if (s < 86400) return Math.floor(s / 3600) + '시간 전';
+  if (s < 86400 * 30) return Math.floor(s / 86400) + '일 전';
+  if (s < 86400 * 365) return Math.floor(s / 86400 / 30) + '달 전';
+  return Math.floor(s / 86400 / 365) + '년 전';
+}
+const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/* ---------- 필터/정렬 ---------- */
+function filtered() {
+  const min = Number($('pmin').value) || 0;
+  const max = Number($('pmax').value) || Infinity;
+  let list = state.items.filter((x) => state.src.has(x.source) && state.st.has(x.status) && x.price >= min && x.price <= max);
+  const sort = $('sort').value;
+  const t = (x) => (x.date ? new Date(x.date).getTime() : 0);
+  if (sort === 'recent') list.sort((a, b) => t(b) - t(a));
+  else if (sort === 'price_asc') list.sort((a, b) => a.price - b.price);
+  else if (sort === 'price_desc') list.sort((a, b) => b.price - a.price);
+  else {
+    const buckets = {}; list.forEach((x) => (buckets[x.source] ||= []).push(x));
+    const out = []; const keys = Object.keys(buckets);
+    for (let i = 0; out.length < list.length; i++) keys.forEach((k) => buckets[k][i] && out.push(buckets[k][i]));
+    list = out;
+  }
+  return list;
+}
+
+function filterBtnLabel() {
+  const min = Number($('pmin').value) || 0, max = Number($('pmax').value) || 0;
+  const parts = [];
+  if (min || max) parts.push(`${min ? man(min) : ''}~${max ? man(max) : ''}`);
+  if ($('sold').checked) parts.push('판매완료');
+  const b = $('filterBtn');
+  b.textContent = parts.length ? '필터 · ' + parts.join(', ') : '필터';
+  b.classList.toggle('active', parts.length > 0);
+}
+
+/* ---------- 화면 ---------- */
+function cardHTML(x) {
+  const S = SOURCES[x.source];
+  const badge = x.status === 'reserved' ? '<span class="badge reserved">예약중</span>' : '';
+  return `<a class="card ${x.status}" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">
+    <div class="thumb">
+      ${x.image ? `<img src="${esc(x.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}
+      <span class="src" style="background:${S.color}">${S.name}</span>${badge}
+    </div>
+    <div class="body">
+      <p class="title">${esc(x.title)}</p>
+      <div class="pr">${won(x.price)}</div>
+      <div class="meta">${[x.location, ago(x.date)].filter(Boolean).map(esc).join(' · ')}</div>
+    </div></a>`;
+}
+const skeleton = () => '<div class="grid">' + Array.from({ length: 8 }, () =>
+  '<div class="card skel"><div class="thumb"></div><div class="body"><div class="line"></div><div class="line" style="width:60%"></div><div class="line" style="width:40%;height:16px"></div></div></div>').join('') + '</div>';
+
+function renderHome() {
+  const recent = getRecent();
+  $('summary').innerHTML = '';
+  $('out').innerHTML = `<div class="empty">검색어를 입력하면 4개 사이트 매물을 한 번에 보여줘요.<br/>판매중 · 예약중 · 판매완료 상태도 같이 표시돼요.
+    ${recent.length ? `<div class="recent-h">최근 검색어</div><div class="recent">${recent.map((r) =>
+      `<span class="chip" data-q="${esc(r)}">${esc(r)}<span class="x" data-del="${esc(r)}" aria-label="삭제">✕</span></span>`).join('')}</div>` : ''}</div>`;
+}
+
+function render() {
+  document.querySelectorAll('#srcGroup .chip').forEach((b) => {
+    const s = state.sourceStatus[b.dataset.key];
+    b.querySelector('.n').textContent = s ? (s.ok ? s.count : '오류') : '';
+  });
+  document.querySelectorAll('#stGroup .chip').forEach((b) => {
+    const n = state.items.filter((x) => x.status === b.dataset.key && state.src.has(x.source)).length;
+    b.querySelector('.n').textContent = state.items.length ? n : '';
+  });
+  filterBtnLabel();
+
+  renderMeta();
+  if (state.loading) { $('summary').innerHTML = ''; $('out').innerHTML = skeleton(); return; }
+  if (!state.query) { renderHome(); return; }
+  if (!state.items.length && !Object.keys(state.sourceStatus).length) { $('out').innerHTML = ''; return; }
+
+  const list = filtered();
+  const errs = Object.entries(state.sourceStatus).filter(([, s]) => !s.ok)
+    .map(([k, s]) => `<span class="err">${SOURCES[k].name} 실패 (${esc(s.error)})</span>`);
+  $('summary').innerHTML = `<span>총 <b>${list.length.toLocaleString()}</b>개</span>` + errs.join('');
+
+  if (!list.length) { $('out').innerHTML = '<div class="empty">조건에 맞는 매물이 없어요.</div>'; return; }
+  const more = list.length > state.shown ? `<button class="more" id="more">더 보기 (${(list.length - state.shown).toLocaleString()}개 남음)</button>` : '';
+  $('out').innerHTML = `<div class="grid">${list.slice(0, state.shown).map(cardHTML).join('')}</div>${more}`;
+  if (more) $('more').onclick = loadMore;
+}
+function renderMeta() {
+  renderCta();
+  const m = state.meta;
+  if (!m || state.loading || !state.query) { $('notice').innerHTML = ''; $('related').innerHTML = ''; return; }
+  let html = '';
+  if (m.corrected && !state.exact) {
+    html = `<b>'${esc(m.corrected)}'</b>(으)로 검색했어요. <a data-exact="1">'${esc(state.query)}'(으)로 그대로 검색</a>`;
+  } else if (state.exact) {
+    html = `입력한 그대로만 검색했어요. <a data-exact="0">비슷한 표기까지 같이 검색</a>`;
+  }
+  const also = (m.variants || []).slice(1);
+  if (also.length && !state.exact) html += `${html ? '<br/>' : ''}<span class="also">함께 검색: ${also.map(esc).join(', ')}</span>`;
+  $('notice').innerHTML = html ? `<div class="notice">${html}</div>` : '';
+  const rel = (m.related || []).filter((r) => r !== state.query);
+  $('related').innerHTML = rel.length ? `<span class="label">연관</span>` + rel.map((r) => `<button type="button" class="chip" data-q="${esc(r)}">${esc(r)}</button>`).join('') : '';
+}
+function loadMore() { state.shown += PAGE; render(); }
+
+/* ---------- 검색 ---------- */
+let seq = 0;
+async function search(push = true) {
+  const q = $('q').value.trim();
+  if (!q) return;
+  const my = ++seq;
+  state.query = q; state.loading = true; state.shown = PAGE; closeAC();
+  $('q').blur();                       // 모바일 키보드 닫기
+  window.scrollTo({ top: 0 });
+  addRecent(q);
+  render();
+  const params = new URLSearchParams({ q, sort: $('sort').value, sold: $('sold').checked ? '1' : '0' });
+  if (state.exact) params.set('exact', '1');
+  // 뒤로가기로 이전 검색으로 돌아갈 수 있게 기록
+  const url = '?' + params;
+  if (push && location.search !== url) history.pushState(null, '', url); else history.replaceState(null, '', url);
+  try {
+    const res = await fetch('/api/search?' + params);
+    const data = await res.json();
+    if (my !== seq) return;
+    if (!res.ok) throw new Error(data.error || res.status);
+    state.items = data.items; state.sourceStatus = data.sources;
+    state.meta = { corrected: data.corrected, variants: data.variants, related: data.related };
+  } catch (e) {
+    if (my !== seq) return;
+    state.items = []; state.sourceStatus = {}; state.meta = null;
+    state.loading = false; render();
+    $('summary').innerHTML = `<span class="err">검색 서버에 연결하지 못했어요 (${esc(e.message)}). server.mjs를 실행했거나 Netlify에 배포했는지 확인해 주세요.</span>`;
+    return;
+  }
+  state.loading = false; render();
+}
+
+function loadFromURL() {
+  const p = new URLSearchParams(location.search);
+  $('q').value = p.get('q') || '';
+  $('sort').value = p.get('sort') || 'recent';
+  $('sold').checked = p.get('sold') === '1';
+  state.exact = p.get('exact') === '1';
+  $('clear').classList.toggle('on', !!$('q').value);
+  if ($('q').value) search(false);
+  else { state.query = ''; state.items = []; state.sourceStatus = {}; render(); }
+}
+
+/* ---------- 이벤트 ---------- */
+$('f').onsubmit = (e) => {
+  e.preventDefault();
+  const items = [...$('ac').querySelectorAll('.ac-i')];
+  if (acSel >= 0 && items[acSel]) $('q').value = items[acSel].dataset.v;
+  state.exact = false; search();
+};
+$('q').oninput = () => $('clear').classList.toggle('on', !!$('q').value);
+$('clear').onclick = () => { $('q').value = ''; $('clear').classList.remove('on'); $('q').focus(); openAC(); };
+$('logo').onclick = () => { history.pushState(null, '', location.pathname); loadFromURL(); };
+$('sort').onchange = () => (state.items.length ? search(false) : render());
+$('sold').onchange = () => (state.items.length ? search(false) : render());
+let pt; ['pmin', 'pmax'].forEach((id) => ($(id).oninput = () => { clearTimeout(pt); pt = setTimeout(() => { state.shown = PAGE; render(); }, 250); }));
+window.addEventListener('popstate', loadFromURL);
+
+// 최근 검색어 클릭/삭제
+$('out').addEventListener('click', (e) => {
+  const del = e.target.closest('[data-del]');
+  if (del) { setRecent(getRecent().filter((x) => x !== del.dataset.del)); renderHome(); return; }
+  const c = e.target.closest('[data-q]');
+  if (c) { $('q').value = c.dataset.q; $('clear').classList.add('on'); state.exact = false; search(); }
+});
+// 오타 교정 안내 / 연관 검색어
+$('notice').addEventListener('click', (e) => {
+  const a = e.target.closest('[data-exact]');
+  if (a) { state.exact = a.dataset.exact === '1'; search(); }
+});
+$('related').addEventListener('click', (e) => {
+  const c = e.target.closest('[data-q]');
+  if (c) { $('q').value = c.dataset.q; $('clear').classList.add('on'); state.exact = false; search(); }
+});
+
+/* ---------- 자동완성 ---------- */
+let dict = null, acSel = -1;
+import('/dict.mjs').then((m) => (dict = m)).catch(() => {});
+function closeAC() { $('ac').classList.remove('on'); $('ac').innerHTML = ''; acSel = -1; }
+function openAC() {
+  const v = $('q').value.trim();
+  let html = '';
+  if (!v) {
+    const rec = getRecent().slice(0, 6);
+    if (rec.length) html = '<div class="ac-h">최근 검색어</div>' + rec.map((r) => `<div class="ac-i" data-v="${esc(r)}"><span>${esc(r)}</span></div>`).join('');
+  } else if (dict) {
+    const sug = dict.suggest(v, 6);
+    const rec = getRecent().filter((r) => r !== v && r.startsWith(v) && !sug.some((s) => s.text === r)).slice(0, 3);
+    html = rec.map((r) => `<div class="ac-i" data-v="${esc(r)}"><span>${esc(r)}</span><small>최근</small></div>`).join('')
+      + sug.filter((s) => s.text !== v).map((s) => `<div class="ac-i" data-v="${esc(s.text)}"><span>${esc(s.text)}</span><small>${esc(s.sub)}</small></div>`).join('');
+  }
+  acSel = -1;
+  $('ac').innerHTML = html;
+  $('ac').classList.toggle('on', !!html);
+}
+$('q').addEventListener('input', openAC);
+$('q').addEventListener('focus', openAC);
+$('q').addEventListener('blur', () => setTimeout(closeAC, 150));
+$('q').addEventListener('keydown', (e) => {
+  const items = [...$('ac').querySelectorAll('.ac-i')];
+  if (!items.length) return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    acSel = (acSel + (e.key === 'ArrowDown' ? 1 : -1) + items.length + 1) % (items.length + 1) - 1;
+    items.forEach((el, i) => el.classList.toggle('sel', i === acSel));
+  } else if (e.key === 'Escape') closeAC();
+});
+// pointerdown: 입력창 blur 전에 잡아야 모바일에서 탭이 먹힘
+$('ac').addEventListener('pointerdown', (e) => {
+  const it = e.target.closest('.ac-i');
+  if (!it) return;
+  e.preventDefault();
+  $('q').value = it.dataset.v; $('clear').classList.add('on');
+  state.exact = false; search();
+});
+
+// 하단 시트
+PRESETS.forEach(([label, a, b]) => {
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.className = 'chip'; btn.textContent = label;
+  btn.onclick = () => { $('smin').value = a || ''; $('smax').value = b; };
+  $('presets').appendChild(btn);
+});
+function openSheet() {
+  $('smin').value = $('pmin').value; $('smax').value = $('pmax').value; $('ssold').checked = $('sold').checked;
+  $('dim').classList.add('on'); $('sheet').classList.add('on');
+  document.body.style.overflow = 'hidden';
+}
+function closeSheet() { $('dim').classList.remove('on'); $('sheet').classList.remove('on'); document.body.style.overflow = ''; }
+$('filterBtn').onclick = openSheet;
+$('dim').onclick = closeSheet;
+$('sReset').onclick = () => { $('smin').value = ''; $('smax').value = ''; $('ssold').checked = false; };
+$('sApply').onclick = () => {
+  let a = $('smin').value, b = $('smax').value;
+  if (a && b && Number(a) > Number(b)) [a, b] = [b, a];
+  $('pmin').value = a; $('pmax').value = b;
+  const soldChanged = $('sold').checked !== $('ssold').checked;
+  $('sold').checked = $('ssold').checked;
+  closeSheet();
+  state.shown = PAGE;
+  if (soldChanged && state.items.length) search(false); else render();
+};
+// 시트를 아래로 끌어서 닫기
+let sy = null;
+$('sheet').addEventListener('touchstart', (e) => { if ($('sheet').scrollTop <= 0) sy = e.touches[0].clientY; }, { passive: true });
+$('sheet').addEventListener('touchmove', (e) => {
+  if (sy == null) return;
+  const d = e.touches[0].clientY - sy;
+  if (d > 0) { $('sheet').style.transition = 'none'; $('sheet').style.transform = `translateY(${d}px)`; }
+}, { passive: true });
+$('sheet').addEventListener('touchend', (e) => {
+  if (sy == null) return;
+  const d = e.changedTouches[0].clientY - sy; sy = null;
+  $('sheet').style.transition = ''; $('sheet').style.transform = '';
+  if (d > 90) closeSheet();
+});
+
+// 스크롤: 내리면 헤더 숨김, 올리면 표시 / 맨 위로 버튼
+let lastY = 0, ticking = false;
+window.addEventListener('scroll', () => {
+  if (ticking) return; ticking = true;
+  requestAnimationFrame(() => {
+    const y = window.scrollY;
+    if (isMobile() && !$('sheet').classList.contains('on')) $('hdr').classList.toggle('hide', y > lastY && y > 120);
+    else $('hdr').classList.remove('hide');
+    $('totop').classList.toggle('on', y > 800);
+    lastY = y; ticking = false;
+  });
+}, { passive: true });
+$('totop').onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+
+// 끝까지 내리면 자동으로 더 보여주기
+new IntersectionObserver((ents) => {
+  if (ents[0].isIntersecting && !state.loading && $('more')) loadMore();
+}, { rootMargin: '600px' }).observe($('sentinel'));
+
+/* ---------- 검색어 알림 ---------- */
+const AL = { data: null };
+const LS = { get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('on'), 2400); }
+
+async function alertsAPI(body) {
+  const opt = { method: body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', 'x-access-key': LS.get('usedsearch.key', '') } };
+  if (body) opt.body = JSON.stringify(body);
+  const res = await fetch('/api/alerts', opt);
+  const j = await res.json().catch(() => ({}));
+  if (res.status === 401 && j.needKey) {
+    const k = prompt('알림 기능 접속 키를 입력해 주세요 (서버에 설정한 ACCESS_KEY)');
+    if (k) { LS.set('usedsearch.key', k); return alertsAPI(body); }
+  }
+  if (!res.ok) throw new Error(j.error || 'HTTP ' + res.status);
+  AL.data = j; renderAlerts(); notifyNew();
+  return j;
+}
+const viewed = () => LS.get('usedsearch.viewed', {});           // 알림별 마지막으로 열어본 시각
+const unseenOf = (a) => (a.recent || []).filter((it) => it.foundAt > (viewed()[a.id] || a.createdAt)).length;
+
+function renderCta() {
+  const q = state.query;
+  if (!q || state.loading || !state.items.length) { $('alertCta').innerHTML = ''; return; }
+  const min = Number($('pmin').value) || 0, max = Number($('pmax').value) || 0;
+  const has = AL.data?.alerts.some((a) => a.q === q && a.minPrice === min && a.maxPrice === max);
+  const range = min || max ? ` (${min ? man(min) : ''}~${max ? man(max) : ''})` : '';
+  $('alertCta').innerHTML = has
+    ? `<button type="button" class="alert-cta done" id="ctaBtn">🔔 '${esc(q)}'${esc(range)} 알림 등록됨</button>`
+    : `<button type="button" class="alert-cta" id="ctaBtn" data-add="1">🔔 '${esc(q)}'${esc(range)} 새 매물 알림 받기</button>`;
+  $('ctaBtn').onclick = async (e) => {
+    if (!e.currentTarget.dataset.add) return openAlerts();
+    try {
+      e.currentTarget.disabled = true; e.currentTarget.textContent = '등록 중… (지금 매물을 기준으로 잡는 중)';
+      await alertsAPI({ action: 'add', q, minPrice: min, maxPrice: max });
+      toast(`'${q}' 알림 등록! 새 매물이 올라오면 알려줄게요`);
+      if (!AL.data.settings.ntfyTopic && window.Notification?.permission !== 'granted') setTimeout(openAlerts, 600);
+    } catch (err) { toast(err.message); }
+    renderCta();
+  };
+}
+
+function renderAlerts() {
+  const d = AL.data; if (!d) return;
+  const total = d.alerts.reduce((s, a) => s + unseenOf(a), 0);
+  $('bellCnt').textContent = total > 99 ? '99+' : total;
+  $('bellCnt').classList.toggle('on', total > 0);
+  if (document.activeElement !== $('ntfyTopic')) $('ntfyTopic').value = d.settings.ntfyTopic || '';
+  const v = viewed();
+  $('aList').innerHTML = d.alerts.length ? d.alerts.map((a) => {
+    const n = unseenOf(a);
+    const range = a.minPrice || a.maxPrice ? ` · ${a.minPrice ? man(a.minPrice) : ''}~${a.maxPrice ? man(a.maxPrice) : ''}원` : '';
+    const checked = a.lastChecked ? '확인 ' + ago(a.lastChecked) : '확인 전';
+    const items = (a.recent || []).map((it) => `<a class="al-it ${it.foundAt > (v[a.id] || a.createdAt) ? 'unseen' : ''}" href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">
+        ${it.image ? `<img src="${esc(it.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="ph"></span>'}
+        <div><div class="t">${esc(it.title)}</div><div class="m">${SOURCES[it.source].name} · ${won(it.price)} · ${ago(it.foundAt)} 발견</div></div></a>`).join('');
+    return `<div class="al" data-id="${a.id}">
+      <div class="al-h"><div class="q">${esc(a.q)}<small>${checked}${esc(range)}${a.lastError ? ' · ⚠️ ' + esc(a.lastError) : ''}</small></div>
+        ${n ? `<span class="new">새 ${n}</span>` : ''}<button type="button" class="del" data-del="${a.id}" aria-label="알림 삭제">✕</button></div>
+      <div class="al-list">${items || '<div class="al-empty">아직 새로 올라온 매물이 없어요. 등록 이후 새 매물만 여기에 쌓여요.</div>'}</div></div>`;
+  }).join('') : '<div class="al-empty" style="padding:0 0 14px">등록된 알림이 없어요. 검색한 뒤 결과 위의 <b>🔔 새 매물 알림 받기</b>를 눌러 주세요.</div>';
+  const perm = !('Notification' in window) ? 'unsupported' : Notification.permission;
+  $('permHelp').innerHTML = perm === 'granted' ? '켜져 있어요. 이 사이트가 열려 있는 동안 새 매물이 오면 알림이 떠요.'
+    : perm === 'denied' ? '브라우저에서 이 사이트 알림이 차단돼 있어요. 주소창 왼쪽 자물쇠 → 알림 허용으로 바꿔 주세요.'
+    : perm === 'unsupported' ? '이 브라우저는 알림을 지원하지 않아요. (아이폰은 홈 화면에 추가한 뒤에만 가능) 휴대폰은 위의 ntfy를 쓰는 게 확실해요.'
+    : '<button type="button" class="sbtn main" id="permBtn">브라우저 알림 켜기</button> 사이트가 열려 있을 때만 떠요.';
+  if ($('permBtn')) $('permBtn').onclick = async () => { await Notification.requestPermission(); renderAlerts(); };
+  renderCta();
+}
+
+// 사이트가 열려 있을 때 새 매물을 브라우저 알림으로
+function notifyNew() {
+  const d = AL.data; if (!d) return;
+  const last = LS.get('usedsearch.notified', null);
+  const now = new Date().toISOString();
+  if (!last) { LS.set('usedsearch.notified', now); return; }    // 처음 열었을 땐 기준만 잡음
+  if (!('Notification' in window) || Notification.permission !== 'granted') { LS.set('usedsearch.notified', now); return; }
+  for (const a of d.alerts) {
+    const fresh = (a.recent || []).filter((it) => it.foundAt > last);
+    if (!fresh.length) continue;
+    try {
+      const n = new Notification(`'${a.q}' 새 매물 ${fresh.length}개`, { body: fresh.slice(0, 3).map((it) => `[${SOURCES[it.source].name}] ${it.title} · ${won(it.price)}`).join('\n'), icon: fresh[0].image || '/icon.svg', tag: 'usedsearch-' + a.id });
+      n.onclick = () => { window.focus(); openAlerts(a.id); n.close(); };
+    } catch {}
+  }
+  LS.set('usedsearch.notified', now);
+}
+
+function openAlerts(openId) {
+  $('dim').classList.add('on'); $('aSheet').classList.add('on'); document.body.style.overflow = 'hidden';
+  if (openId) setTimeout(() => document.querySelector(`.al[data-id="${openId}"]`)?.classList.add('open'), 50);
+  if (!AL.data) alertsAPI().catch((e) => toast(e.message));
+}
+function closeAlerts() {
+  $('aSheet').classList.remove('on'); $('dim').classList.remove('on'); document.body.style.overflow = '';
+  // 펼쳐서 본 알림은 '읽음' 처리
+  const v = viewed();
+  document.querySelectorAll('.al.open').forEach((el) => (v[el.dataset.id] = new Date().toISOString()));
+  LS.set('usedsearch.viewed', v); renderAlerts();
+}
+$('bell').onclick = () => openAlerts();
+$('aClose').onclick = closeAlerts;
+$('dim').addEventListener('click', () => { if ($('aSheet').classList.contains('on')) closeAlerts(); });
+$('aList').addEventListener('click', async (e) => {
+  const del = e.target.closest('[data-del]');
+  if (del) {
+    const a = AL.data.alerts.find((x) => x.id === del.dataset.del);
+    if (confirm(`'${a.q}' 알림을 삭제할까요?`)) { try { await alertsAPI({ action: 'remove', id: a.id }); toast('삭제했어요'); } catch (err) { toast(err.message); } }
+    return;
+  }
+  const h = e.target.closest('.al-h');
+  if (h) h.parentElement.classList.toggle('open');
+});
+$('aCheck').onclick = async (e) => {
+  const b = e.currentTarget; b.disabled = true; b.textContent = '확인 중… (검색어당 몇 초 걸려요)';
+  try { const before = AL.data?.alerts.reduce((s, a) => s + (a.recent || []).length, 0) || 0; const d = await alertsAPI({ action: 'check' });
+    const after = d.alerts.reduce((s, a) => s + (a.recent || []).length, 0); toast(after > before ? `새 매물 ${after - before}개 발견!` : '새 매물이 아직 없어요'); }
+  catch (err) { toast(err.message); }
+  b.disabled = false; b.textContent = '지금 새 매물 확인';
+};
+$('ntfySave').onclick = async () => {
+  try { await alertsAPI({ action: 'settings', ntfyTopic: $('ntfyTopic').value.trim() }); toast($('ntfyTopic').value.trim() ? '저장했어요. 테스트를 눌러 확인해 보세요' : 'ntfy 알림을 껐어요'); }
+  catch (err) { toast(err.message); }
+};
+$('ntfyTest').onclick = async () => { try { await alertsAPI({ action: 'test' }); toast('테스트 알림을 보냈어요'); } catch (err) { toast(err.message); } };
+$('ntfyTopic').addEventListener('focus', () => {   // 비어 있으면 남이 못 맞히는 이름을 제안
+  if (!$('ntfyTopic').value) $('ntfyTopic').value = 'usedsearch-' + Math.random().toString(36).slice(2, 10);
+});
+
+// 2분마다 서버에서 알림 상태를 받아옴 (서버가 주기적으로 검색해 둔 결과)
+alertsAPI().catch(() => {});
+setInterval(() => { if (!document.hidden) alertsAPI().catch(() => {}); }, 2 * 60 * 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) alertsAPI().catch(() => {}); });
+
+loadFromURL();
+if (!location.search && !isMobile()) $('q').focus();
+</script>
+</body>
+</html>
