@@ -88,6 +88,9 @@
   .notice b { color: var(--ink); }
   .notice a { color: #2a62d8; text-decoration: none; font-weight: 600; cursor: pointer; white-space: nowrap; }
   .notice .also { color: var(--sub); font-size: 13px; }
+  .recs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+  .recs .chip { color: #2a62d8; border-color: #cfdcf7; background: #f4f7fe; }
+  .recs .why { font-size: 11px; color: var(--sub); margin-left: 2px; }
   .related { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 0 12px; padding-bottom: 2px; }
   .related::-webkit-scrollbar { display: none; }
   .related .chip { color: var(--ink); }
@@ -454,6 +457,13 @@ function renderMeta() {
   } else if (state.exact) {
     html = `입력한 그대로만 검색했어요. <a data-exact="0">비슷한 표기까지 같이 검색</a>`;
   }
+  const recs = m.recommendations || [];
+  const few = state.items.length < 20;
+  if (recs.length) {
+    const title = recs.some((r) => r.why === 'spell') ? '혹시 이걸 찾으셨나요?' : few ? '결과가 적어요. 이렇게 넓혀서 찾아볼까요?' : '추천 검색어';
+    html += `${html ? '<br/>' : ''}<b>${title}</b><div class="recs">${recs.map((r) =>
+      `<button type="button" class="chip" data-rec="${esc(r.text)}">${esc(r.text)}${r.why === 'broad' ? '<span class="why">넓게</span>' : ''}</button>`).join('')}</div>`;
+  }
   const also = (m.variants || []).slice(1);
   if (also.length && !state.exact) html += `${html ? '<br/>' : ''}<span class="also">함께 검색: ${also.map(esc).join(', ')}</span>`;
   $('notice').innerHTML = html ? `<div class="notice">${html}</div>` : '';
@@ -485,7 +495,7 @@ async function search(push = true) {
     if (my !== seq) return;
     if (!res.ok) throw new Error(data.error || res.status);
     state.items = data.items; state.sourceStatus = data.sources;
-    state.meta = { corrected: data.corrected, variants: data.variants, related: data.related };
+    state.meta = { corrected: data.corrected, variants: data.variants, related: data.related, recommendations: data.recommendations };
   } catch (e) {
     if (my !== seq) return;
     state.items = []; state.sourceStatus = {}; state.meta = null;
@@ -543,7 +553,9 @@ $('out').addEventListener('click', (e) => {
 // 오타 교정 안내 / 연관 검색어
 $('notice').addEventListener('click', (e) => {
   const a = e.target.closest('[data-exact]');
-  if (a) { state.exact = a.dataset.exact === '1'; search(); }
+  if (a) { state.exact = a.dataset.exact === '1'; search(); return; }
+  const r = e.target.closest('[data-rec]');
+  if (r) { $('q').value = r.dataset.rec; $('clear').classList.add('on'); state.exact = false; search(); }
 });
 $('related').addEventListener('click', (e) => {
   const c = e.target.closest('[data-q]');
