@@ -92,6 +92,16 @@
   .related::-webkit-scrollbar { display: none; }
   .related .chip { color: var(--ink); }
   .related .label { align-self: center; }
+  .tabs { display: flex; gap: 6px; margin: 0 0 14px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { flex-shrink: 0; border: 0; background: none; font: inherit; font-size: 15px; font-weight: 600; color: var(--sub); padding: 10px 6px 11px; margin-right: 10px; cursor: pointer; border-bottom: 2.5px solid transparent; margin-bottom: -1px; display: inline-flex; align-items: center; gap: 6px; }
+  .tab .n { font-size: 13px; font-weight: 500; color: #9a9a9e; }
+  .tab .dot { width: 7px; height: 7px; }
+  .tab.on { color: var(--ink); border-bottom-color: var(--ink); }
+  .tab.on .n { color: var(--ink); }
+  .tab:disabled { opacity: .45; cursor: default; }
+  .tab-note { font-size: 12px; color: var(--sub); margin: -6px 0 12px; }
+  .summary:empty, .tab-note:empty { display: none; }
   .more { display: block; margin: 26px auto 0; padding: 12px 28px; border-radius: 12px; border: 1px solid var(--ink); background: #fff; font: inherit; font-weight: 700; cursor: pointer; }
   .spinner { width: 28px; height: 28px; border: 3px solid var(--line); border-top-color: var(--ink); border-radius: 50%; animation: spin .8s linear infinite; margin: 80px auto; }
   @keyframes spin { to { transform: rotate(360deg); } }
@@ -164,6 +174,10 @@
     .clear { right: 78px; }
     .ac { right: 0; }
     .related { margin: 0 -12px 10px; padding: 0 12px 2px; }
+    .tabs { gap: 0; }
+    .tab { flex: 1; justify-content: center; margin-right: 0; padding: 10px 0 11px; font-size: 14px; gap: 4px; }
+    .tab .dot { display: none; }
+    .tab .n { font-size: 12px; }
     /* 필터 줄은 한 줄 가로 스크롤 */
     .controls { flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding-bottom: 10px; margin: 0 -12px; padding-left: 12px; padding-right: 12px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
     .controls::-webkit-scrollbar { display: none; }
@@ -208,16 +222,12 @@
       <button type="button" class="chip m-only" id="filterBtn">필터</button>
       <span class="sep"></span>
       <div class="group" id="srcGroup"><span class="label">사이트</span></div>
-      <span class="sep"></span>
-      <div class="group" id="stGroup"><span class="label">상태</span></div>
       <span class="sep d-only"></span>
       <div class="group price d-only">
         <span class="label">가격</span>
         <input id="pmin" type="number" inputmode="numeric" min="0" placeholder="최소" /> ~
         <input id="pmax" type="number" inputmode="numeric" min="0" placeholder="최대" />
       </div>
-      <span class="sep d-only"></span>
-      <label class="toggle d-only"><input type="checkbox" id="sold" /> 판매완료도 불러오기</label>
     </div>
   </div>
 </header>
@@ -227,6 +237,8 @@
   <div class="related" id="related"></div>
   <div id="alertCta"></div>
   <div class="summary" id="summary"></div>
+  <div class="tabs" id="tabs" role="tablist"></div>
+  <div class="tab-note" id="tabNote"></div>
   <div id="out"></div>
   <div id="sentinel" style="height:1px"></div>
 </main>
@@ -244,10 +256,6 @@
       <input id="smax" type="number" inputmode="numeric" placeholder="최대 (원)" />
     </div>
     <div class="row" style="margin-top:10px" id="presets"></div>
-  </div>
-  <div class="sec">
-    <label class="switch">판매완료 매물도 불러오기 <input type="checkbox" id="ssold" /></label>
-    <div class="sec-t" style="margin:0">중고나라 · 후르츠패밀리만 해당 (당근·번개장터는 검색에서 판매완료를 안 보여줌)</div>
   </div>
   <div class="act">
     <button type="button" class="btn-ghost" id="sReset">초기화</button>
@@ -299,7 +307,7 @@ const PAGE = 40;
 const state = {
   items: [], sourceStatus: {}, shown: PAGE, loading: false, query: '', exact: false, meta: null,
   src: new Set(Object.keys(SOURCES)),
-  st: new Set(['selling', 'reserved', 'sold']),
+  tab: 'all',
 };
 const $ = (id) => document.getElementById(id);
 const isMobile = () => matchMedia('(max-width: 640px)').matches;
@@ -324,7 +332,6 @@ function chip(group, key, meta, set) {
   $(group).appendChild(b);
 }
 Object.entries(SOURCES).forEach(([k, m]) => chip('srcGroup', k, m, state.src));
-Object.entries(STATUS).forEach(([k, m]) => chip('stGroup', k, m, state.st));
 
 /* ---------- 포맷 ---------- */
 const won = (n) => n ? n.toLocaleString('ko-KR') + '원' : '가격 없음/나눔';
@@ -343,10 +350,14 @@ function ago(iso) {
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /* ---------- 필터/정렬 ---------- */
-function filtered() {
+// 사이트·가격 조건만 적용한 목록 (탭별 개수 계산용)
+function baseList() {
   const min = Number($('pmin').value) || 0;
   const max = Number($('pmax').value) || Infinity;
-  let list = state.items.filter((x) => state.src.has(x.source) && state.st.has(x.status) && x.price >= min && x.price <= max);
+  return state.items.filter((x) => state.src.has(x.source) && x.price >= min && x.price <= max);
+}
+function filtered() {
+  let list = baseList().filter((x) => state.tab === 'all' || x.status === state.tab);
   const sort = $('sort').value;
   const t = (x) => (x.date ? new Date(x.date).getTime() : 0);
   if (sort === 'recent') list.sort((a, b) => t(b) - t(a));
@@ -365,7 +376,6 @@ function filterBtnLabel() {
   const min = Number($('pmin').value) || 0, max = Number($('pmax').value) || 0;
   const parts = [];
   if (min || max) parts.push(`${min ? man(min) : ''}~${max ? man(max) : ''}`);
-  if ($('sold').checked) parts.push('판매완료');
   const b = $('filterBtn');
   b.textContent = parts.length ? '필터 · ' + parts.join(', ') : '필터';
   b.classList.toggle('active', parts.length > 0);
@@ -402,13 +412,10 @@ function render() {
     const s = state.sourceStatus[b.dataset.key];
     b.querySelector('.n').textContent = s ? (s.ok ? s.count : '오류') : '';
   });
-  document.querySelectorAll('#stGroup .chip').forEach((b) => {
-    const n = state.items.filter((x) => x.status === b.dataset.key && state.src.has(x.source)).length;
-    b.querySelector('.n').textContent = state.items.length ? n : '';
-  });
   filterBtnLabel();
 
   renderMeta();
+  renderTabs();
   if (state.loading) { $('summary').innerHTML = ''; $('out').innerHTML = skeleton(); return; }
   if (!state.query) { renderHome(); return; }
   if (!state.items.length && !Object.keys(state.sourceStatus).length) { $('out').innerHTML = ''; return; }
@@ -416,12 +423,26 @@ function render() {
   const list = filtered();
   const errs = Object.entries(state.sourceStatus).filter(([, s]) => !s.ok)
     .map(([k, s]) => `<span class="err">${SOURCES[k].name} 실패 (${esc(s.error)})</span>`);
-  $('summary').innerHTML = `<span>총 <b>${list.length.toLocaleString()}</b>개</span>` + errs.join('');
+  $('summary').innerHTML = errs.join('');
 
-  if (!list.length) { $('out').innerHTML = '<div class="empty">조건에 맞는 매물이 없어요.</div>'; return; }
+  if (!list.length) { $('out').innerHTML = `<div class="empty">${state.tab === 'all' ? '조건에 맞는 매물이 없어요.' : `'${TABS.find((t) => t[0] === state.tab)[1]}' 매물이 없어요.`}</div>`; return; }
   const more = list.length > state.shown ? `<button class="more" id="more">더 보기 (${(list.length - state.shown).toLocaleString()}개 남음)</button>` : '';
   $('out').innerHTML = `<div class="grid">${list.slice(0, state.shown).map(cardHTML).join('')}</div>${more}`;
   if (more) $('more').onclick = loadMore;
+}
+const TABS = [['all', '전체'], ['selling', '판매중'], ['reserved', '예약중'], ['sold', '판매완료']];
+function renderTabs() {
+  const show = state.query && !state.loading && (state.items.length || Object.keys(state.sourceStatus).length);
+  if (!show) { $('tabs').innerHTML = ''; $('tabNote').textContent = ''; return; }
+  const base = baseList();
+  const count = (k) => (k === 'all' ? base.length : base.filter((x) => x.status === k).length);
+  $('tabs').innerHTML = TABS.map(([k, label]) => {
+    const n = count(k);
+    const dot = k === 'all' ? '' : `<span class="dot" style="background:${STATUS[k].color}"></span>`;
+    return `<button type="button" role="tab" class="tab ${state.tab === k ? 'on' : ''}" data-tab="${k}" aria-selected="${state.tab === k}">${dot}${label}<span class="n">${n.toLocaleString()}</span></button>`;
+  }).join('');
+  $('tabNote').textContent = state.tab === 'sold' ? '판매완료는 중고나라·후르츠패밀리·번개장터 일부만 나와요 (당근은 검색에서 판매완료를 안 보여줌)'
+    : state.tab === 'reserved' ? '예약중은 당근·중고나라 위주로 나와요' : '';
 }
 function renderMeta() {
   renderCta();
@@ -452,8 +473,9 @@ async function search(push = true) {
   window.scrollTo({ top: 0 });
   addRecent(q);
   render();
-  const params = new URLSearchParams({ q, sort: $('sort').value, sold: $('sold').checked ? '1' : '0' });
+  const params = new URLSearchParams({ q, sort: $('sort').value });
   if (state.exact) params.set('exact', '1');
+  if (state.tab !== 'all') params.set('tab', state.tab);
   // 뒤로가기로 이전 검색으로 돌아갈 수 있게 기록
   const url = '?' + params;
   if (push && location.search !== url) history.pushState(null, '', url); else history.replaceState(null, '', url);
@@ -478,7 +500,7 @@ function loadFromURL() {
   const p = new URLSearchParams(location.search);
   $('q').value = p.get('q') || '';
   $('sort').value = p.get('sort') || 'recent';
-  $('sold').checked = p.get('sold') === '1';
+  state.tab = TABS.some((t) => t[0] === p.get('tab')) ? p.get('tab') : 'all';
   state.exact = p.get('exact') === '1';
   $('clear').classList.toggle('on', !!$('q').value);
   if ($('q').value) search(false);
@@ -496,7 +518,18 @@ $('q').oninput = () => $('clear').classList.toggle('on', !!$('q').value);
 $('clear').onclick = () => { $('q').value = ''; $('clear').classList.remove('on'); $('q').focus(); openAC(); };
 $('logo').onclick = () => { history.pushState(null, '', location.pathname); loadFromURL(); };
 $('sort').onchange = () => (state.items.length ? search(false) : render());
-$('sold').onchange = () => (state.items.length ? search(false) : render());
+// 상태 탭
+$('tabs').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-tab]');
+  if (!b || b.dataset.tab === state.tab) return;
+  state.tab = b.dataset.tab; state.shown = PAGE;
+  const p = new URLSearchParams(location.search);
+  if (state.tab === 'all') p.delete('tab'); else p.set('tab', state.tab);
+  history.replaceState(null, '', '?' + p);
+  render();
+  const top = $('tabs').getBoundingClientRect().top + window.scrollY - (isMobile() ? 8 : 150);
+  if (window.scrollY > top) window.scrollTo({ top });
+});
 let pt; ['pmin', 'pmax'].forEach((id) => ($(id).oninput = () => { clearTimeout(pt); pt = setTimeout(() => { state.shown = PAGE; render(); }, 250); }));
 window.addEventListener('popstate', loadFromURL);
 
@@ -566,23 +599,21 @@ PRESETS.forEach(([label, a, b]) => {
   $('presets').appendChild(btn);
 });
 function openSheet() {
-  $('smin').value = $('pmin').value; $('smax').value = $('pmax').value; $('ssold').checked = $('sold').checked;
+  $('smin').value = $('pmin').value; $('smax').value = $('pmax').value;
   $('dim').classList.add('on'); $('sheet').classList.add('on');
   document.body.style.overflow = 'hidden';
 }
 function closeSheet() { $('dim').classList.remove('on'); $('sheet').classList.remove('on'); document.body.style.overflow = ''; }
 $('filterBtn').onclick = openSheet;
 $('dim').onclick = closeSheet;
-$('sReset').onclick = () => { $('smin').value = ''; $('smax').value = ''; $('ssold').checked = false; };
+$('sReset').onclick = () => { $('smin').value = ''; $('smax').value = ''; };
 $('sApply').onclick = () => {
   let a = $('smin').value, b = $('smax').value;
   if (a && b && Number(a) > Number(b)) [a, b] = [b, a];
   $('pmin').value = a; $('pmax').value = b;
-  const soldChanged = $('sold').checked !== $('ssold').checked;
-  $('sold').checked = $('ssold').checked;
   closeSheet();
   state.shown = PAGE;
-  if (soldChanged && state.items.length) search(false); else render();
+  render();
 };
 // 시트를 아래로 끌어서 닫기
 let sy = null;

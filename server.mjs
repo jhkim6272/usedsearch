@@ -54,7 +54,7 @@ http
         const data = await searchAll(q.slice(0, 60), {
           sources: (u.searchParams.get('sources') || 'daangn,bunjang,joongna,fruits').split(',').filter(Boolean),
           sort: u.searchParams.get('sort') || 'recent',
-          includeSold: u.searchParams.get('sold') === '1',
+          includeSold: u.searchParams.get('sold') !== '0',
           smart: u.searchParams.get('exact') !== '1',
         });
         return sendJSON(res, 200, data);

@@ -7,7 +7,7 @@ export default async (req) => {
 
   const sources = (u.searchParams.get('sources') || 'daangn,bunjang,joongna,fruits').split(',').filter(Boolean);
   const sort = u.searchParams.get('sort') || 'recent';
-  const includeSold = u.searchParams.get('sold') === '1';
+  const includeSold = u.searchParams.get('sold') !== '0';
   const smart = u.searchParams.get('exact') !== '1';
 
   const data = await searchAll(q.slice(0, 60), { sources, sort, includeSold, smart });
