@@ -122,7 +122,7 @@
   .related { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 0 12px; padding-bottom: 2px; }
   .related::-webkit-scrollbar { display: none; }
   .related .chip { color: var(--ink); }
-  .related .label { align-self: center; }
+  .related .label { align-self: center; white-space: nowrap; flex-shrink: 0; }
   .tabs { display: flex; gap: 6px; margin: 0 0 14px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
   .tabs::-webkit-scrollbar { display: none; }
   .tab { flex-shrink: 0; border: 0; background: none; font: inherit; font-size: 15px; font-weight: 600; color: var(--sub); padding: 10px 6px 11px; margin-right: 10px; cursor: pointer; border-bottom: 2.5px solid transparent; margin-bottom: -1px; display: inline-flex; align-items: center; gap: 6px; }
@@ -433,11 +433,13 @@ function baseList() {
   let list = state.items.filter((x) => state.src.has(x.source) && x.price >= min && x.price <= max && !ex.some((w) => squash(x.title).includes(w)));
 
   // 이상한 가격(미끼 매물): 같은 검색 결과의 중간 가격보다 터무니없이 싸거나 비싼 것, 1,000원 이하
+  // + 사는 글·매입·대여 광고 (파는 매물이 아님)
   state.oddCount = 0;
-  const priced = list.filter((x) => x.price > 0 && x.status !== 'sold').map((x) => x.price);
-  if (state.hideOdd && priced.length >= 10) {
-    const med = median(priced);
-    const odd = (x) => x.price > 0 && (x.price <= 1000 || x.price < med * 0.15 || x.price > med * 8);
+  if (state.hideOdd) {
+    const AD = /(매입|삽니다|구매합니다|구합니다|구해요|대여|렌탈|임대)/;
+    const priced = list.filter((x) => x.price > 0 && x.status !== 'sold' && !AD.test(x.title)).map((x) => x.price);
+    const med = priced.length >= 10 ? median(priced) : 0;
+    const odd = (x) => AD.test(x.title) || (med && x.price > 0 && (x.price <= 1000 || x.price < med * 0.15 || x.price > med * 8));
     const before = list.length;
     list = list.filter((x) => !odd(x));
     state.oddCount = before - list.length;
@@ -561,7 +563,7 @@ function renderStats() {
   if (sold.length >= 3) parts.push(`<span class="sep2"></span><span class="grp">실제로 팔린 가격 보통 <b>${short(median(sold))}</b> (${sold.length}건)</span>`);
   if (state.excludes.length) parts.push(`<span class="sep2"></span><span class="ex">제외 ${state.excludes.map((w) => `<span>${esc(w)}</span>`).join('')}</span>`);
   const tidy = [];
-  tidy.push(`<button type="button" class="mini ${state.hideOdd ? 'on' : ''}" data-toggle="odd" title="중간 가격보다 터무니없이 싸거나 비싼 매물">${state.hideOdd ? `이상한 가격 ${state.oddCount}개 숨김` : '이상한 가격 숨기기'}</button>`);
+  tidy.push(`<button type="button" class="mini ${state.hideOdd ? 'on' : ''}" data-toggle="odd" title="삽니다·매입·대여 광고, 999원 같은 미끼, 중간 가격보다 터무니없이 싸거나 비싼 매물">${state.hideOdd ? `광고·이상한 가격 ${state.oddCount}개 숨김` : '광고·이상한 가격 숨기기'}</button>`);
   tidy.push(`<button type="button" class="mini ${state.groupDup ? 'on' : ''}" data-toggle="dup" title="같은 제목·같은 가격으로 여러 번 올린 글">${state.groupDup ? `같은 글 ${state.dupCount}개 묶음` : '같은 글 묶기'}</button>`);
   $('stats').innerHTML = `<div class="stats">${parts.join('')}<span class="tidy">${tidy.join('')}</span></div>`;
 }
