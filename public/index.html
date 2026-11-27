@@ -132,7 +132,32 @@
   .tab.on .n { color: var(--ink); }
   .tab:disabled { opacity: .45; cursor: default; }
   .tab-note { font-size: 12px; color: var(--sub); margin: -6px 0 12px; }
+  @media (max-width: 640px) { .stats { padding: 9px 12px; gap: 6px 10px; } .stats .tidy { margin-left: 0; } .fav { width: 32px; height: 32px; line-height: 32px; font-size: 16px; } }
   .summary:empty, .tab-note:empty { display: none; }
+  /* 시세 요약 · 정리 옵션 */
+  .stats { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin: 0 0 12px; font-size: 13px; color: var(--sub); }
+  .stats b { color: var(--ink); font-size: 14px; }
+  .stats .grp { display: inline-flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .stats .sep2 { width: 1px; height: 14px; background: var(--line); }
+  .stats .tidy { margin-left: auto; display: inline-flex; gap: 6px; flex-wrap: wrap; }
+  .mini { border: 1px solid var(--line); background: transparent; color: var(--sub); border-radius: 999px; height: 28px; padding: 0 10px; font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; }
+  .mini.on { color: var(--ink); border-color: var(--ink); }
+  .ex { display: inline-flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+  .ex span { background: var(--hover); color: var(--ink); border-radius: 6px; padding: 1px 7px; font-size: 12px; }
+  /* 찜 · 본 매물 · 중복 */
+  .fav { position: absolute; top: 6px; right: 6px; z-index: 2; width: 34px; height: 34px; border: 0; border-radius: 50%; background: rgba(0,0,0,.35); color: #fff; font-size: 17px; line-height: 34px; text-align: center; cursor: pointer; padding: 0; }
+  .fav.on { background: #fff; color: #e5234c; }
+  .card.seen .title { color: var(--sub); }
+  .seen-tag { font-size: 11px; color: var(--sub); border: 1px solid var(--line); border-radius: 5px; padding: 0 5px; margin-left: 4px; }
+  .dup-tag { display: inline-block; font-size: 11px; color: #b35a00; background: rgba(255,140,0,.12); border-radius: 5px; padding: 1px 6px; margin-top: 5px; }
+  :root[data-theme="dark"] .dup-tag { color: #ffb15c; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .dup-tag { color: #ffb15c; } }
+  .cta-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+  .cta-row .alert-cta { margin-bottom: 0; }
+  .share { height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; }
+  .fav-empty { padding: 4px 0 16px; font-size: 14px; color: var(--sub); line-height: 1.6; }
+  .al-it .x { margin-left: auto; border: 0; background: none; color: #aaa; font-size: 16px; width: 34px; height: 34px; cursor: pointer; flex-shrink: 0; }
+  .al-it.gone .t { text-decoration: line-through; }
   .more { display: block; margin: 26px auto 0; padding: 12px 28px; border-radius: 12px; border: 1px solid var(--ink); background: var(--card); font: inherit; font-weight: 700; cursor: pointer; }
   .spinner { width: 28px; height: 28px; border: 3px solid var(--line); border-top-color: var(--ink); border-radius: 50%; animation: spin .8s linear infinite; margin: 80px auto; }
   @keyframes spin { to { transform: rotate(360deg); } }
@@ -238,7 +263,7 @@
     <div class="top">
       <div class="logo" id="logo">중고 통합검색<small>당근 · 번개장터 · 중고나라 · 후르츠패밀리</small></div>
       <form class="search" id="f" action="#">
-        <input id="q" type="search" placeholder="찾는 물건 (예: 아이폰 15 프로)" autocomplete="off" enterkeyhint="search" autocapitalize="off" spellcheck="false" />
+        <input id="q" type="search" placeholder="찾는 물건 (예: 아이폰 15 -케이스)" autocomplete="off" enterkeyhint="search" autocapitalize="off" spellcheck="false" />
         <button type="button" class="clear" id="clear" aria-label="검색어 지우기">✕</button>
         <button type="submit">검색</button>
         <div class="ac" id="ac" role="listbox"></div>
@@ -254,6 +279,7 @@
         <option value="relevance">정확도순</option>
       </select>
       <button type="button" class="chip m-only" id="filterBtn">필터</button>
+      <button type="button" class="chip" id="favBtn">♥ 찜<span class="n" id="favN"></span></button>
       <button type="button" class="chip m-only theme-m" data-theme-toggle aria-label="다크모드 전환">🌙</button>
       <span class="sep"></span>
       <div class="group" id="srcGroup"><span class="label">사이트</span></div>
@@ -272,6 +298,7 @@
   <div class="related" id="related"></div>
   <div id="alertCta"></div>
   <div class="summary" id="summary"></div>
+  <div id="stats"></div>
   <div class="tabs" id="tabs" role="tablist"></div>
   <div class="tab-note" id="tabNote"></div>
   <div id="out"></div>
@@ -322,6 +349,12 @@
   </div>
   <div class="act"><button type="button" class="btn-main" id="aClose">닫기</button></div>
 </div>
+<div class="sheet" id="favSheet" role="dialog" aria-label="찜한 매물">
+  <div class="grab"></div>
+  <h3>찜한 매물</h3>
+  <div id="favList"></div>
+  <div class="act"><button type="button" class="btn-main" id="favClose">닫기</button></div>
+</div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -340,6 +373,9 @@ const PRESETS = [['~10만', 0, 100000], ['10~30만', 100000, 300000], ['30~50만
 const PAGE = 40;
 
 const state = {
+  excludes: [], apiQuery: '', oddCount: 0, dupCount: 0,
+  hideOdd: (() => { try { return localStorage.getItem('usedsearch.hideOdd') !== '0'; } catch { return true; } })(),
+  groupDup: (() => { try { return localStorage.getItem('usedsearch.groupDup') !== '0'; } catch { return true; } })(),
   items: [], sourceStatus: {}, shown: PAGE, loading: false, query: '', exact: false, meta: null,
   src: new Set(Object.keys(SOURCES)),
   tab: 'all',
@@ -386,10 +422,40 @@ const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 
 /* ---------- 필터/정렬 ---------- */
 // 사이트·가격 조건만 적용한 목록 (탭별 개수 계산용)
+const keyOf = (x) => x.source + ':' + x.id;
+const squash = (t) => String(t || '').toLowerCase().replace(/[\s\-_.,!?·()\[\]{}'"/*~+]+/g, '');
+const median = (arr) => { if (!arr.length) return 0; const a = [...arr].sort((x, y) => x - y); const m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; };
+
 function baseList() {
   const min = Number($('pmin').value) || 0;
   const max = Number($('pmax').value) || Infinity;
-  return state.items.filter((x) => state.src.has(x.source) && x.price >= min && x.price <= max);
+  const ex = state.excludes.map(squash).filter(Boolean);
+  let list = state.items.filter((x) => state.src.has(x.source) && x.price >= min && x.price <= max && !ex.some((w) => squash(x.title).includes(w)));
+
+  // 이상한 가격(미끼 매물): 같은 검색 결과의 중간 가격보다 터무니없이 싸거나 비싼 것, 1,000원 이하
+  state.oddCount = 0;
+  const priced = list.filter((x) => x.price > 0 && x.status !== 'sold').map((x) => x.price);
+  if (state.hideOdd && priced.length >= 10) {
+    const med = median(priced);
+    const odd = (x) => x.price > 0 && (x.price <= 1000 || x.price < med * 0.15 || x.price > med * 8);
+    const before = list.length;
+    list = list.filter((x) => !odd(x));
+    state.oddCount = before - list.length;
+  }
+  // 같은 제목·같은 가격으로 여러 번 올린 글은 하나로 묶음
+  state.dupCount = 0;
+  const groups = new Map();
+  for (const x of list) {
+    const k = squash(x.title) + '|' + x.price + '|' + x.status;
+    groups.set(k, (groups.get(k) || 0) + 1);
+    x._dupKey = k;
+  }
+  if (state.groupDup) {
+    const seenK = new Set();
+    list = list.filter((x) => { if (seenK.has(x._dupKey)) { state.dupCount++; return false; } seenK.add(x._dupKey); return true; });
+  }
+  list.forEach((x) => (x._dup = state.groupDup ? groups.get(x._dupKey) : 1));
+  return list;
 }
 function filtered() {
   let list = baseList().filter((x) => state.tab === 'all' || x.status === state.tab);
@@ -419,16 +485,20 @@ function filterBtnLabel() {
 /* ---------- 화면 ---------- */
 function cardHTML(x) {
   const S = SOURCES[x.source];
+  const k = keyOf(x);
   const badge = x.status === 'reserved' ? '<span class="badge reserved">예약중</span>' : '';
-  return `<a class="card ${x.status}" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">
+  const isFav = !!FAV.all()[k], isSeen = SEEN.has(k);
+  return `<a class="card ${x.status} ${isSeen ? 'seen' : ''}" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" data-key="${esc(k)}">
     <div class="thumb">
       ${x.image ? `<img src="${esc(x.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}
       <span class="src" style="background:${S.color}">${S.name}</span>${badge}
+      <button type="button" class="fav ${isFav ? 'on' : ''}" data-fav="${esc(k)}" aria-label="${isFav ? '찜 해제' : '찜하기'}">${isFav ? '♥' : '♡'}</button>
     </div>
     <div class="body">
       <p class="title">${esc(x.title)}</p>
       <div class="pr">${won(x.price)}</div>
-      <div class="meta">${[x.location, ago(x.date)].filter(Boolean).map(esc).join(' · ')}</div>
+      <div class="meta">${[x.location, ago(x.date)].filter(Boolean).map(esc).join(' · ')}${isSeen ? '<span class="seen-tag">봤음</span>' : ''}</div>
+      ${x._dup > 1 ? `<span class="dup-tag">같은 글 ${x._dup}개</span>` : ''}
     </div></a>`;
 }
 const skeleton = () => '<div class="grid">' + Array.from({ length: 8 }, () =>
@@ -479,8 +549,25 @@ function renderTabs() {
   $('tabNote').textContent = state.tab === 'sold' ? '판매완료는 중고나라·후르츠패밀리·번개장터 일부만 나와요 (당근은 검색에서 판매완료를 안 보여줌)'
     : state.tab === 'reserved' ? '예약중은 당근·중고나라 위주로 나와요' : '';
 }
+const short = (n) => (n >= 100000000 ? (n / 100000000).toFixed(n % 100000000 ? 1 : 0) + '억' : n >= 10000 ? Math.round(n / 10000).toLocaleString() + '만' : n.toLocaleString()) + '원';
+function renderStats() {
+  const show = state.query && !state.loading && state.items.length;
+  if (!show) { $('stats').innerHTML = ''; return; }
+  const base = baseList();
+  const sell = base.filter((x) => x.status !== 'sold' && x.price > 0).map((x) => x.price);
+  const sold = base.filter((x) => x.status === 'sold' && x.price > 0).map((x) => x.price);
+  const parts = [];
+  if (sell.length) parts.push(`<span class="grp">판매중 최저 <b>${short(Math.min(...sell))}</b> · 보통 <b>${short(median(sell))}</b></span>`);
+  if (sold.length >= 3) parts.push(`<span class="sep2"></span><span class="grp">실제로 팔린 가격 보통 <b>${short(median(sold))}</b> (${sold.length}건)</span>`);
+  if (state.excludes.length) parts.push(`<span class="sep2"></span><span class="ex">제외 ${state.excludes.map((w) => `<span>${esc(w)}</span>`).join('')}</span>`);
+  const tidy = [];
+  tidy.push(`<button type="button" class="mini ${state.hideOdd ? 'on' : ''}" data-toggle="odd" title="중간 가격보다 터무니없이 싸거나 비싼 매물">${state.hideOdd ? `이상한 가격 ${state.oddCount}개 숨김` : '이상한 가격 숨기기'}</button>`);
+  tidy.push(`<button type="button" class="mini ${state.groupDup ? 'on' : ''}" data-toggle="dup" title="같은 제목·같은 가격으로 여러 번 올린 글">${state.groupDup ? `같은 글 ${state.dupCount}개 묶음` : '같은 글 묶기'}</button>`);
+  $('stats').innerHTML = `<div class="stats">${parts.join('')}<span class="tidy">${tidy.join('')}</span></div>`;
+}
 function renderMeta() {
   renderCta();
+  renderStats();
   const m = state.meta;
   if (!m || state.loading || !state.query) { $('notice').innerHTML = ''; $('related').innerHTML = ''; return; }
   let html = '';
@@ -507,8 +594,14 @@ function loadMore() { state.shown += PAGE; render(); }
 /* ---------- 검색 ---------- */
 let seq = 0;
 async function search(push = true) {
-  const q = $('q').value.trim();
+  const q = $('q').value.trim().replace(/\s+/g, ' ');
   if (!q) return;
+  // '-단어'는 검색어가 아니라 제외어 (예: 아이폰 15 -케이스 -필름)
+  const words = q.split(' ');
+  const apiQ = words.filter((w) => !/^-./.test(w)).join(' ');
+  if (!apiQ) { toast('제외어(-단어) 말고 찾을 단어도 하나 넣어 주세요'); return; }
+  state.excludes = words.filter((w) => /^-./.test(w)).map((w) => w.slice(1));
+  state.apiQuery = apiQ;
   const my = ++seq;
   state.query = q; state.loading = true; state.shown = PAGE; closeAC();
   $('q').blur();                       // 모바일 키보드 닫기
@@ -522,7 +615,8 @@ async function search(push = true) {
   const url = '?' + params;
   if (push && location.search !== url) history.pushState(null, '', url); else history.replaceState(null, '', url);
   try {
-    const res = await fetch('/api/search?' + params);
+    const api = new URLSearchParams(params); api.set('q', apiQ); api.delete('tab');
+    const res = await fetch('/api/search?' + api);
     const data = await res.json();
     if (my !== seq) return;
     if (!res.ok) throw new Error(data.error || res.status);
@@ -715,7 +809,7 @@ const viewed = () => LS.get('usedsearch.viewed', {});           // 알림별 마
 const unseenOf = (a) => (a.recent || []).filter((it) => it.foundAt > (viewed()[a.id] || a.createdAt)).length;
 
 function renderCta() {
-  const q = state.query;
+  const q = state.apiQuery || state.query;
   if (!q || state.loading || !state.items.length) { $('alertCta').innerHTML = ''; return; }
   const min = Number($('pmin').value) || 0, max = Number($('pmax').value) || 0;
   const has = AL.data?.alerts.some((a) => a.q === q && a.minPrice === min && a.maxPrice === max);
@@ -723,6 +817,14 @@ function renderCta() {
   $('alertCta').innerHTML = has
     ? `<button type="button" class="alert-cta done" id="ctaBtn">🔔 '${esc(q)}'${esc(range)} 알림 등록됨</button>`
     : `<button type="button" class="alert-cta" id="ctaBtn" data-add="1">🔔 '${esc(q)}'${esc(range)} 새 매물 알림 받기</button>`;
+  $('alertCta').innerHTML = `<div class="cta-row">${$('alertCta').innerHTML}<button type="button" class="share" id="shareBtn">🔗 링크 복사</button></div>`;
+  $('shareBtn').onclick = async () => {
+    const url = location.href;
+    try {
+      if (navigator.share && isMobile()) await navigator.share({ title: `'${state.query}' 중고 매물`, url });
+      else { await navigator.clipboard.writeText(url); toast('검색 결과 링크를 복사했어요'); }
+    } catch (err) { if (err?.name !== 'AbortError') prompt('이 링크를 복사하세요', url); }
+  };
   $('ctaBtn').onclick = async (e) => {
     if (!e.currentTarget.dataset.add) return openAlerts();
     try {
@@ -782,6 +884,7 @@ function notifyNew() {
 }
 
 function openAlerts(openId) {
+  $('toast').classList.remove('on');
   $('dim').classList.add('on'); $('aSheet').classList.add('on'); document.body.style.overflow = 'hidden';
   if (openId) setTimeout(() => document.querySelector(`.al[data-id="${openId}"]`)?.classList.add('open'), 50);
   if (!AL.data) alertsAPI().catch((e) => toast(e.message));
@@ -826,6 +929,90 @@ $('ntfyTopic').addEventListener('focus', () => {   // 비어 있으면 남이 �
 alertsAPI().catch(() => {});
 setInterval(() => { if (!document.hidden) alertsAPI().catch(() => {}); }, 2 * 60 * 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) alertsAPI().catch(() => {}); });
+
+/* ---------- 찜 · 본 매물 (이 브라우저에만 저장) ---------- */
+const FAV = {
+  all: () => LS.get('usedsearch.favs', {}),
+  toggle(item) {
+    const f = FAV.all(), k = keyOf(item);
+    if (f[k]) delete f[k];
+    else f[k] = { source: item.source, id: item.id, title: item.title, price: item.price, status: item.status, url: item.url, image: item.image, savedAt: new Date().toISOString() };
+    LS.set('usedsearch.favs', f);
+    return !!f[k];
+  },
+};
+const SEEN = {
+  set: new Set(LS.get('usedsearch.seen', [])),
+  has: (k) => SEEN.set.has(k),
+  add(k) { SEEN.set.add(k); LS.set('usedsearch.seen', [...SEEN.set].slice(-3000)); },
+};
+function renderFavCount() {
+  const n = Object.keys(FAV.all()).length;
+  $('favN').textContent = n ? ' ' + n : '';
+}
+$('out').addEventListener('click', (e) => {
+  const fb = e.target.closest('[data-fav]');
+  if (fb) {
+    e.preventDefault(); e.stopPropagation();
+    const item = state.items.find((x) => keyOf(x) === fb.dataset.fav);
+    if (!item) return;
+    const on = FAV.toggle(item);
+    fb.classList.toggle('on', on); fb.textContent = on ? '♥' : '♡';
+    renderFavCount();
+    toast(on ? '찜했어요. 위의 ♥ 찜 버튼에서 모아 볼 수 있어요' : '찜을 해제했어요');
+    return;
+  }
+  const card = e.target.closest('a.card[data-key]');
+  if (card && !SEEN.has(card.dataset.key)) {
+    SEEN.add(card.dataset.key);
+    setTimeout(() => { card.classList.add('seen'); const m = card.querySelector('.meta'); if (m && !m.querySelector('.seen-tag')) m.insertAdjacentHTML('beforeend', '<span class="seen-tag">봤음</span>'); }, 300);
+  }
+});
+// 이상한 가격 숨기기 / 같은 글 묶기
+$('stats').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-toggle]');
+  if (!b) return;
+  if (b.dataset.toggle === 'odd') { state.hideOdd = !state.hideOdd; try { localStorage.setItem('usedsearch.hideOdd', state.hideOdd ? '1' : '0'); } catch {} }
+  else { state.groupDup = !state.groupDup; try { localStorage.setItem('usedsearch.groupDup', state.groupDup ? '1' : '0'); } catch {} }
+  state.shown = PAGE; render();
+});
+// 찜 목록
+function renderFavList() {
+  const f = Object.values(FAV.all()).sort((a, b) => (b.savedAt > a.savedAt ? 1 : -1));
+  const live = new Map(state.items.map((x) => [keyOf(x), x]));
+  $('favList').innerHTML = f.length ? f.map((it) => {
+    const now = live.get(keyOf(it));          // 지금 검색 결과에 있으면 최신 가격·상태로 표시
+    const price = now ? now.price : it.price, status = now ? now.status : it.status;
+    const changed = now && now.price !== it.price ? ` <b style="color:var(--link)">(찜할 때 ${won(it.price)})</b>` : '';
+    return `<a class="al-it ${status === 'sold' ? 'gone' : ''}" href="${esc(it.url)}" target="_blank" rel="noopener noreferrer">
+      ${it.image ? `<img src="${esc(it.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="ph"></span>'}
+      <div><div class="t">${esc(it.title)}</div><div class="m">${SOURCES[it.source].name} · ${won(price)}${changed} · ${STATUS[status]?.name || ''}</div></div>
+      <button type="button" class="x" data-unfav="${esc(keyOf(it))}" aria-label="찜 해제">✕</button></a>`;
+  }).join('') : '<div class="fav-empty">아직 찜한 매물이 없어요.<br/>검색 결과 사진 오른쪽 위 ♡를 누르면 여기에 모여요. (이 브라우저에만 저장돼요)</div>';
+}
+function openFav() { $('toast').classList.remove('on'); renderFavList(); $('dim').classList.add('on'); $('favSheet').classList.add('on'); document.body.style.overflow = 'hidden'; }
+function closeFav() { $('favSheet').classList.remove('on'); $('dim').classList.remove('on'); document.body.style.overflow = ''; render(); }
+$('favBtn').onclick = openFav;
+$('favClose').onclick = closeFav;
+$('dim').addEventListener('click', () => { if ($('favSheet').classList.contains('on')) closeFav(); });
+$('favList').addEventListener('click', (e) => {
+  const x = e.target.closest('[data-unfav]');
+  if (!x) return;
+  e.preventDefault();
+  const f = FAV.all(); delete f[x.dataset.unfav]; LS.set('usedsearch.favs', f);
+  renderFavList(); renderFavCount();
+});
+renderFavCount();
+// PC: '/' 키로 검색창 바로 가기, Esc로 열린 창 닫기
+document.addEventListener('keydown', (e) => {
+  const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName);
+  if (e.key === '/' && !typing) { e.preventDefault(); $('q').focus(); $('q').select(); }
+  if (e.key === 'Escape') {
+    if ($('favSheet').classList.contains('on')) closeFav();
+    else if ($('aSheet').classList.contains('on')) closeAlerts();
+    else if ($('sheet').classList.contains('on')) closeSheet();
+  }
+});
 
 /* ---------- 다크모드 ---------- */
 // 기본은 기기 설정을 따르고, 버튼을 누르면 그 선택을 기억함
